@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>UniTask - Student Task Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .header-brand { display:flex; justify-content:center; align-items:center; gap:20px; padding:10px; }
+        .header-text { text-align:right; }
+        .header-text h1 { font-size:42px; margin-bottom:5px; }
+        .header-text p { font-size:15px; letter-spacing:2px; }
+        .header-text span { font-size:13px; color:#dbeafe; }
+        .unitask-logo { width:85px; height:85px; flex-shrink:0; }
+        .timer-section { display:grid; grid-template-columns:1fr 1fr; gap:25px; margin-bottom:25px; }
+        .timer-box,.focus-box { background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px #00000010; }
+        #timer { font-size:42px; color:#2563eb; margin:15px 0; }
+        .timer-buttons { display:flex; gap:8px; flex-wrap:wrap; }
+        .focus-subtitle { color:#64748b; margin-bottom:18px; }
+        .focus-options { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+        .focus-options button { padding:14px 5px; font-size:13px; line-height:1.7; }
+        .session-info { background:#eff6ff; padding:18px; border-radius:10px; margin-top:22px; text-align:center; }
+        #sessionCount { font-size:35px; color:#2563eb; margin:8px; }
+        .user-bar { display:flex; justify-content:flex-end; align-items:center; gap:12px; max-width:1000px; margin:0 auto 12px; }
+        .user-bar span { color:#eaf2ff; }
+        .logout-form { margin:0; }
+        .logout-form button { background:#1e40af; }
+        @media(max-width:650px) {
+            .header-text h1 { font-size:27px; }
+            .header-text p { font-size:11px; }
+            .unitask-logo { width:65px; height:65px; }
+            .timer-section { grid-template-columns:1fr; }
+            .user-bar { justify-content:center; flex-wrap:wrap; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="user-bar">
+        <span>Logged in as <strong>{{ current_user.username }}</strong></span>
+        <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Logout</button>
+        </form>
+    </div>
+    <div class="header-brand">
+        <div class="header-text">
+            <h1>UniTask</h1>
+            <p>STUDENT TASK MANAGER</p>
+            <span>Preparation Made Simple</span>
+        </div>
+        <svg class="unitask-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs><linearGradient id="bookGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#22D3EE"/><stop offset="35%" stop-color="#2563EB"/>
+                <stop offset="65%" stop-color="#D946EF"/><stop offset="100%" stop-color="#FBBF24"/>
+            </linearGradient></defs>
+            <path d="M50 25 C38 10 18 12 10 17 L10 72 C26 66 40 72 50 86 C60 72 74 66 90 72 L90 17 C82 12 62 10 50 25Z"
+                fill="none" stroke="url(#bookGradient)" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M50 25 L50 86" stroke="url(#bookGradient)" stroke-width="4" fill="none"/>
+            <path d="M31 47 L45 61 L73 32" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M31 47 L45 61 L73 32" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </div>
+</header>
+
+<main class="container">
+    <section class="timer-section">
+        <div class="timer-box">
+            <h2>⏱ Task Timer</h2>
+            <input type="number" id="minutes" placeholder="Enter minutes" min="1">
+            <h1 id="timer">00:00</h1>
+            <div class="timer-buttons">
+                <button type="button" onclick="startTimer()">Start</button>
+                <button type="button" onclick="pauseTimer()">Pause</button>
+                <button type="button" onclick="resetTimer()">Reset</button>
+            </div>
+        </div>
+        <div class="focus-box">
+            <h2>🎯 Focus Zone</h2>
+            <p class="focus-subtitle">Choose your study session</p>
+            <div class="focus-options">
+                <button type="button" onclick="selectMode(25, 'study')">📚 Study<br>25 Min</button>
+                <button type="button" onclick="selectMode(5, 'short')">☕ Short Break<br>5 Min</button>
+                <button type="button" onclick="selectMode(15, 'long')">🌿 Long Break<br>15 Min</button>
+            </div>
+            <div class="session-info">
+                <h3>Completed Study Sessions</h3>
+                <h1 id="sessionCount">0</h1>
+                <p>Keep learning. Keep growing!</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="dashboard">
+        <div class="card"><h3>Total Tasks</h3><p id="totalTasks">0</p></div>
+        <div class="card"><h3>Completed</h3><p id="completedTasks">0</p></div>
+        <div class="card"><h3>Pending</h3><p id="pendingTasks">0</p></div>
+    </section>
+
+    <section class="task-form">
+        <h2>Add New Task</h2>
+        <form id="taskForm">
+            <input type="text" id="title" placeholder="Enter task name" required>
+            <input type="date" id="dueDate" required>
+            <select id="priority">
+                <option value="Low">Low Priority</option>
+                <option value="Medium">Medium Priority</option>
+                <option value="High">High Priority</option>
+            </select>
+            <button type="submit">Add Task</button>
+        </form>
+    </section>
+
+    <section class="task-section">
+        <h2>My Tasks</h2>
+        <input type="text" id="search" placeholder="Search tasks...">
+        <div id="taskList"></div>
+    </section>
+
+    <section class="progress-section">
+        <h2>Overall Progress</h2>
+        <div class="progress-bar"><div id="progress"></div></div>
+        <p id="progressText">0% Completed</p>
+    </section>
+</main>
+
+<script>
+let time;
+let interval = null;
+let initialTime;
+let timerMode = "custom";
+let completedSessions = 0;
+
+function updateTimerDisplay() {
+    let min = Math.floor(time / 60);
+    let sec = time % 60;
+    document.getElementById("timer").innerText =
+        String(min).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+}
+function selectMode(minutes, mode) {
+    clearInterval(interval);
+    interval = null;
+    timerMode = mode;
+    initialTime = minutes * 60;
+    time = initialTime;
+    document.getElementById("minutes").value = minutes;
+    updateTimerDisplay();
+}
+function startTimer() {
+    if (interval !== null) return;
+    if (time === undefined) {
+        let minutes = parseInt(document.getElementById("minutes").value, 10);
+        if (!minutes || minutes <= 0) {
+            alert("Please enter valid minutes!");
+            return;
+        }
+        time = minutes * 60;
+        initialTime = time;
+        timerMode = "custom";
+    }
+    if (time <= 0) {
+        alert("Please reset the timer!");
+        return;
+    }
+    updateTimerDisplay();
+    interval = setInterval(function() {
+        time--;
+        updateTimerDisplay();
+        if (time <= 0) {
+            clearInterval(interval);
+            interval = null;
+            time = 0;
+            if (timerMode === "study") {
+                completedSessions++;
+                document.getElementById("sessionCount").innerText = completedSessions;
+            }
+            alert("Time is up! Great job!");
+        }
+    }, 1000);
+}
+function pauseTimer() {
+    clearInterval(interval);
+    interval = null;
+}
+function resetTimer() {
+    clearInterval(interval);
+    interval = null;
+    if (initialTime !== undefined) {
+        time = initialTime;
+        updateTimerDisplay();
+    } else {
+        time = undefined;
+        document.getElementById("timer").innerText = "00:00";
+    }
+}
+</script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

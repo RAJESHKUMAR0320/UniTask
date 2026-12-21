@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Join UniTask</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+    <main class="auth-card">
+        <h1>Join UniTask</h1>
+        <p class="auth-subtitle">Registration is for invited friends only</p>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <p class="flash {{ category }}">{{ message }}</p>
+          {% endfor %}
+        {% endwith %}
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Username</label>
+            <input name="username" required minlength="3" maxlength="40" autocomplete="username">
+            <label>Password (at least 8 characters)</label>
+            <input type="password" name="password" required minlength="8" autocomplete="new-password">
+            <label>Friend invite code</label>
+            <input name="invite_code" required autocomplete="off">
+            <button type="submit">Create account</button>
+        </form>
+        <p class="auth-link">Already registered? <a href="{{ url_for('login') }}">Login</a></p>
+    </main>
+</body>
+</html>

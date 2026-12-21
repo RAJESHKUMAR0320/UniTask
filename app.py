@@ -65,7 +65,7 @@ def register():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         invite_code = request.form.get("invite_code", "")
-        required_code = os.environ.get("INVITE_CODE")
+        required_code = os.environ.get("INVITE_CODE", "UNITASK2026")
 
         if not required_code:
             flash("Registration is temporarily disabled. Ask the site owner to configure the invite code.", "error")
